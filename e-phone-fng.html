@@ -117,9 +117,53 @@ input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px
   <div class="lay ov" id="off"><button class="pw" id="pwr" aria-label="Allumer">⏻</button><div class="mu">Appuyez pour allumer</div></div>
   <button id="nav" aria-label="Accueil"></button>
 </div><button id="pwb" aria-label="Bouton marche/arrêt"></button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
+var SUPABASE_URL="https://vapzskmfsbpgchpeltcu.supabase.co";
+var SUPABASE_KEY="sb_publishable_CtjkLR_h7nVQe5BgSAMYyQ_mDFKpDkX";
+var sbClient=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+var currentSession=null,recoveryMode=false;
+function escapeHtml(v){return String(v||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function authTarget(){return window.location.origin+window.location.pathname}
+function authNotice(message,isError){var el=$("auth-msg");if(el){el.textContent=message;el.style.color=isError?"#dc2626":"var(--mut)"}}
+function showForgot(){
+$("ttl").textContent="🔐 Mot de passe oublié";
+$("body").innerHTML='<div class="cd"><b>Réinitialiser le mot de passe</b><p style="color:var(--mut)">Saisissez l’adresse e-mail associée à votre compte. Vous recevrez un lien sécurisé.</p><label for="reset-email">Adresse e-mail</label><input id="reset-email" type="email" autocomplete="email" placeholder="votre@email.com"><button class="bt" id="send-reset">Envoyer le lien</button><button id="back-login" type="button" style="display:block;border:0;background:none;color:var(--acc);padding:12px 0;font:inherit;cursor:pointer">Retour à la connexion</button><p id="auth-msg" role="status" style="font-size:13px;color:var(--mut)"></p></div>';
+$("app").classList.add("on");
+$("send-reset").onclick=async function(){
+var email=$("reset-email").value.trim();
+if(!email){authNotice("Saisissez votre adresse e-mail.",true);return}
+if(!sbClient){authNotice("La bibliothèque Supabase n’a pas pu être chargée. Vérifiez votre connexion Internet.",true);return}
+var btn=$("send-reset");btn.disabled=true;btn.textContent="Envoi en cours…";
+var result=await sbClient.auth.resetPasswordForEmail(email,{redirectTo:authTarget()});
+btn.disabled=false;btn.textContent="Envoyer le lien";
+if(result.error){authNotice("Impossible d’envoyer le lien : "+result.error.message,true);return}
+authNotice("Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé. Vérifiez aussi les courriers indésirables.",false);
+};
+$("back-login").onclick=function(){open("acc")};
+}
+function showRecovery(){
+recoveryMode=true;
+$("ttl").textContent="🔑 Nouveau mot de passe";
+$("body").innerHTML='<div class="cd"><b>Créer un nouveau mot de passe</b><p style="color:var(--mut)">Choisissez un mot de passe d’au moins 8 caractères, puis confirmez-le.</p><label for="new-password">Nouveau mot de passe</label><input id="new-password" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe"><label for="confirm-password">Confirmer le mot de passe</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Confirmer le mot de passe"><button class="bt" id="save-password">Enregistrer le nouveau mot de passe</button><p id="auth-msg" role="status" style="font-size:13px;color:var(--mut)"></p></div>';
+$("app").classList.add("on");
+$("save-password").onclick=async function(){
+var p=$("new-password").value, c=$("confirm-password").value;
+if(p.length<8){authNotice("Le mot de passe doit contenir au moins 8 caractères.",true);return}
+if(p!==c){authNotice("Les deux mots de passe ne correspondent pas.",true);return}
+var btn=$("save-password");btn.disabled=true;btn.textContent="Enregistrement…";
+var result=await sbClient.auth.updateUser({password:p});
+btn.disabled=false;btn.textContent="Enregistrer le nouveau mot de passe";
+if(result.error){authNotice("La modification a échoué : "+result.error.message,true);return}
+recoveryMode=false;currentSession=(await sbClient.auth.getSession()).data.session;
+window.history.replaceState({},document.title,authTarget());
+open("acc");
+authNotice("Mot de passe modifié avec succès. Vous êtes maintenant connecté.",false);
+};
+}
+
 var APPS=[
 {id:"nadege",n:"NADÈGE",i:"✨",c:"linear-gradient(135deg,#8b5cf6,#ec4899)"},
 {id:"cash",n:"CASH",i:"💳",c:"linear-gradient(135deg,#10b981,#047857)"},
@@ -171,7 +215,10 @@ reps.forEach(function(r){h+='<div class="cd"><b>'+r.t+'</b><div>'+r.d+'</div><sp
 ass:function(){return soon("Les dossiers d’assurance et de remplacement seront reliés au serveur.")+list(FEAT.ass);},
 blog:function(){return soon("Aucune publication : le contenu sera administrable depuis l’espace propriétaire.")+list(FEAT.blog);},
 ntf:function(){return NOTES.length?NOTES.map(function(n){return '<div class="cd">'+n+"</div>"}).join(""):'<div class="cd">Aucune notification.</div>';},
-acc:function(){return '<div class="cd"><b>Connexion</b><input placeholder="E-mail" type="email" autocomplete="email"><input placeholder="Mot de passe" type="password" autocomplete="current-password"><button class="bt" disabled>Se connecter</button></div>'+soon("L’authentification utilisera Supabase Auth dans le projet déployé. Rôles prévus : propriétaire, administrateur, utilisateur. Le rôle propriétaire ne s’attribue jamais depuis l’interface publique.");},
+acc:function(){
+if(currentSession&&currentSession.user){return '<div class="cd"><b>Compte connecté</b><p style="margin:8px 0">'+escapeHtml(currentSession.user.email||"")+'</p><span class="bd">Session Supabase active</span><div style="margin-top:12px"><button class="bt" id="logout">Se déconnecter</button></div></div>';}
+return '<div class="cd"><b>Connexion à E-PHONE FNG</b><label for="login-email">Adresse e-mail</label><input id="login-email" type="email" placeholder="votre@email.com" autocomplete="username"><label for="login-password">Mot de passe</label><input id="login-password" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="bt" id="login-btn">Se connecter</button><div style="margin-top:12px"><button id="forgot-btn" type="button" style="border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">Mot de passe oublié ?</button></div><p id="auth-msg" role="status" style="font-size:13px;color:var(--mut);margin:8px 0 0"></p></div><div class="nt">La connexion vérifie un compte déjà existant dans Supabase. Aucun nouveau compte administrateur n’est créé ici.</div>';
+},
 set:function(){return '<div class="cd row"><span>Thème</span><select id="th" style="width:auto;margin:0"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div><div class="cd row"><span>Affichage</span><b>'+(dev.dataset.d==="tablet"?"Tablette":"Smartphone")+'</b></div><div class="cd"><label>Style du téléphone</label><select id="os"><option value="and">Android</option><option value="ios">iPhone</option></select><div class="row"><button class="bt" id="lk">Verrouiller</button><button class="bt" id="po">Éteindre</button></div><div style="color:var(--mut);font-size:12px;margin-top:6px">Verrou visuel de l’espace virtuel, sans code pour l’instant.</div></div>';}};
 function open(id){var a=APPS.filter(function(x){return x.id===id})[0];$("ttl").textContent=a.i+" "+a.n;$("body").innerHTML=V[id]();$("app").dataset.id=id;$("app").classList.add("on");$("home").style.transform="scale(.94)";wire(id);}
 function close(){$("app").classList.remove("on");$("home").style.transform="";}
@@ -179,6 +226,21 @@ function wire(id){var b=$("body");
 if(id==="nadege"){var go=function(){var i=$("ci"),v=i.value.trim();if(!v)return;chat.push({m:1,t:v.replace(/</g,"&lt;")},{m:0,t:"Je ne peux pas encore répondre : aucun fournisseur d’IA n’est connecté."});open("nadege");};$("cs").onclick=go;$("ci").onkeydown=function(e){if(e.key==="Enter")go()};}
 if(id==="shop"){$("sq").oninput=function(){var p=$("sq").selectionStart;open("shop");var s=$("sq");s.focus();s.setSelectionRange(p,p)};b.querySelectorAll("[data-add]").forEach(function(x){x.onclick=function(){cart.push(+x.dataset.add);open("shop")}});}
 if(id==="rep")$("rs").onclick=function(){var d=$("rd").value.trim();if(!d)return;reps.unshift({t:$("rt").value,d:d.replace(/</g,"&lt;")});open("rep");};
+if(id==="acc"){
+if(!sbClient){authNotice("Connexion Supabase indisponible : vérifiez votre connexion Internet et rechargez la page.",true);return}
+var login=$("login-btn");
+if(login)login.onclick=async function(){
+var email=$("login-email").value.trim(),password=$("login-password").value;
+if(!email||!password){authNotice("Saisissez votre e-mail et votre mot de passe.",true);return}
+login.disabled=true;login.textContent="Connexion…";
+var result=await sbClient.auth.signInWithPassword({email:email,password:password});
+login.disabled=false;login.textContent="Se connecter";
+if(result.error){authNotice("Connexion impossible : vérifiez vos identifiants. "+result.error.message,true);return}
+currentSession=result.data.session;open("acc");
+};
+var forgot=$("forgot-btn");if(forgot)forgot.onclick=showForgot;
+var logout=$("logout");if(logout)logout.onclick=async function(){var result=await sbClient.auth.signOut();if(result.error){alert("Déconnexion impossible : "+result.error.message);return}currentSession=null;open("acc")};
+}
 if(id==="set"){$("th").value=document.documentElement.dataset.theme||"auto";$("th").onchange=function(){var v=$("th").value;if(v==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=v;};$("lk").onclick=function(){close();$("lock").classList.remove("off")};$("os").value=OS;$("os").onchange=function(){setOS($("os").value);open("set")};$("po").onclick=powerOff;}}
 function panel(){var p=$("pn");if(p.classList.contains("on")){p.classList.remove("on");return}
 p.innerHTML='<div class="row" style="margin-bottom:10px"><b style="font-size:18px">Notifications</b><button class="bt" id="nc">Effacer</button></div>'+(NOTES.length?NOTES.map(function(n){return '<div class="cd">'+n+"</div>"}).join(""):'<div class="cd">Aucune notification.</div>');
@@ -197,6 +259,13 @@ var prof=null;try{prof=JSON.parse(localStorage.getItem("epfng")||"null")}catch(e
 if(prof&&prof.os)OS=prof.os;
 function save(){try{localStorage.setItem("epfng",JSON.stringify(prof))}catch(e){}}
 function setOS(o){OS=o;if(prof){prof.os=o;save()}mode();home();}
+if(sbClient){
+sbClient.auth.onAuthStateChange(function(event,session){
+currentSession=session;
+if(event==="PASSWORD_RECOVERY"){showRecovery();return}
+if(!recoveryMode&&$("app").classList.contains("on")&&$("app").dataset.id==="acc"){open("acc")}
+});
+}
 V.cam=V.gal=V.clk=V.wth=function(){return soon("Application système simulée, bientôt disponible. Les capteurs réels (caméra, etc.) dépendent des autorisations du navigateur.")};
 function powerOn(){$("off").classList.add("hid");var b=$("boot");b.classList.remove("hid","go");void b.offsetWidth;b.classList.add("go");setTimeout(function(){b.classList.add("hid");if(!(prof&&prof.os))setup();},3400);}
 function powerOff(){close();$("pn").classList.remove("on");$("setup").classList.add("hid");$("boot").classList.add("hid");$("lock").classList.remove("off");$("off").classList.remove("hid");}
