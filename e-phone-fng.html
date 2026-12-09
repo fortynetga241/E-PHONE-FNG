@@ -137,7 +137,7 @@ var email=$("reset-email").value.trim();
 if(!email){authNotice("Saisissez votre adresse e-mail.",true);return}
 if(!sbClient){authNotice("La bibliothèque Supabase n’a pas pu être chargée. Vérifiez votre connexion Internet.",true);return}
 var btn=$("send-reset");btn.disabled=true;btn.textContent="Envoi en cours…";
-var result=await sbClient.auth.resetPasswordForEmail(email,{redirectTo:authTarget()});
+var result;try{result=await sbClient.auth.resetPasswordForEmail(email,{redirectTo:authTarget()});}catch(err){result={error:err}}
 btn.disabled=false;btn.textContent="Envoyer le lien";
 if(result.error){authNotice("Impossible d’envoyer le lien : "+result.error.message,true);return}
 authNotice("Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé. Vérifiez aussi les courriers indésirables.",false);
@@ -194,7 +194,7 @@ function tick(){var n=new Date(),h=n.toLocaleTimeString("fr-FR",{hour:"2-digit",
 function sig(b){var on=navigator.onLine?"📶 En ligne":"✈️ Hors ligne";$("sig").textContent=(b?b+" ":"")+on;}
 function bat(){sig("");if(navigator.getBattery)navigator.getBattery().then(function(b){var u=function(){sig("🔋"+Math.round(b.level*100)+"%")};u();b.onlevelchange=u;}).catch(function(){});}
 function home(){var io=OS==="ios",DK=["nadege","msg","cash","set"];
-var h='<div class="wg"><b>E-PHONE FNG</b><div style="font-size:18px;font-weight:700;margin-top:4px">Votre téléphone virtuel</div><div style="color:var(--mut);font-size:13px">Espace simulé par l’application · '+(dev.dataset.d==="tablet"?"mode tablette":"mode smartphone")+' · style '+(io?"iPhone":"Android")+'</div></div><div class="grid">';
+var h='<div class="wg"><b>E-PHONE FNG</b><div style="font-size:18px;font-weight:700;margin-top:4px">Votre téléphone virtuel</div><div style="color:var(--mut);font-size:13px">Espace simulé par l’application · '+(dev.dataset.d==="tablet"?"mode tablette":"mode smartphone")+' · style '+(io?"iPhone":"Android")+'</div><button type="button" data-forgot style="margin-top:12px;border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">🔐 Mot de passe oublié ? Réinitialiser</button></div><div class="grid">';
 var ic=function(a,l){return '<button class="ap" data-a="'+a.id+'" aria-label="'+a.n+'"><span class="ic" style="background:'+a.c+'">'+a.i+'</span>'+(l?a.n:"")+'</button>'};
 APPS.forEach(function(a){if(io&&DK.indexOf(a.id)>-1)return;h+=ic(a,1)});
 $("home").innerHTML=h+'</div>';
@@ -245,7 +245,7 @@ if(id==="set"){$("th").value=document.documentElement.dataset.theme||"auto";$("t
 function panel(){var p=$("pn");if(p.classList.contains("on")){p.classList.remove("on");return}
 p.innerHTML='<div class="row" style="margin-bottom:10px"><b style="font-size:18px">Notifications</b><button class="bt" id="nc">Effacer</button></div>'+(NOTES.length?NOTES.map(function(n){return '<div class="cd">'+n+"</div>"}).join(""):'<div class="cd">Aucune notification.</div>');
 p.classList.add("on");$("nc").onclick=function(){NOTES=[];panel();panel();};}
-$("home").addEventListener("click",function(e){var a=e.target.closest("[data-a]");if(a)open(a.dataset.a)});
+$("home").addEventListener("click",function(e){var f=e.target.closest("[data-forgot]");if(f){showForgot();return}var a=e.target.closest("[data-a]");if(a)open(a.dataset.a)});
 $("bk").onclick=close;
 $("nav").onclick=function(){$("pn").classList.remove("on");close();};
 $("lock").onclick=function(){$("lock").classList.add("off")};
