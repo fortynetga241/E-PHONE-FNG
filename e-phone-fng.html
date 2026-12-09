@@ -142,7 +142,7 @@ btn.disabled=false;btn.textContent="Envoyer le lien";
 if(result.error){authNotice("Impossible d’envoyer le lien : "+result.error.message,true);return}
 authNotice("Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé. Vérifiez aussi les courriers indésirables.",false);
 };
-$("back-login").onclick=function(){open("acc")};
+$("back-login").onclick=function(){showAuthGate("login")};
 }
 function showRecovery(){
 recoveryMode=true;
@@ -194,7 +194,7 @@ function tick(){var n=new Date(),h=n.toLocaleTimeString("fr-FR",{hour:"2-digit",
 function sig(b){var on=navigator.onLine?"📶 En ligne":"✈️ Hors ligne";$("sig").textContent=(b?b+" ":"")+on;}
 function bat(){sig("");if(navigator.getBattery)navigator.getBattery().then(function(b){var u=function(){sig("🔋"+Math.round(b.level*100)+"%")};u();b.onlevelchange=u;}).catch(function(){});}
 function home(){var io=OS==="ios",DK=["nadege","msg","cash","set"];
-var h='<div class="wg"><b>E-PHONE FNG</b><div style="font-size:18px;font-weight:700;margin-top:4px">Votre téléphone virtuel</div><div style="color:var(--mut);font-size:13px">Espace simulé par l’application · '+(dev.dataset.d==="tablet"?"mode tablette":"mode smartphone")+' · style '+(io?"iPhone":"Android")+'</div><button type="button" data-forgot style="margin-top:12px;border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">🔐 Mot de passe oublié ? Réinitialiser</button></div><div class="grid">';
+var h='<div class="wg"><b>E-PHONE FNG</b><div style="font-size:18px;font-weight:700;margin-top:4px">Votre téléphone virtuel</div><div style="color:var(--mut);font-size:13px">Espace simulé par l’application · '+(dev.dataset.d==="tablet"?"mode tablette":"mode smartphone")+' · style '+(io?"iPhone":"Android")+'</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px"><button type="button" data-auth="login" style="border:0;border-radius:9px;background:var(--acc);color:white;padding:9px 13px;font:inherit;cursor:pointer">Se connecter</button><button type="button" data-auth="signup" style="border:1px solid var(--acc);border-radius:9px;background:transparent;color:var(--acc);padding:9px 13px;font:inherit;cursor:pointer">Créer un compte</button></div><button type="button" data-forgot style="margin-top:10px;border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">🔐 Mot de passe oublié ?</button></div><div class="grid">';
 var ic=function(a,l){return '<button class="ap" data-a="'+a.id+'" aria-label="'+a.n+'"><span class="ic" style="background:'+a.c+'">'+a.i+'</span>'+(l?a.n:"")+'</button>'};
 APPS.forEach(function(a){if(io&&DK.indexOf(a.id)>-1)return;h+=ic(a,1)});
 $("home").innerHTML=h+'</div>';
@@ -217,7 +217,7 @@ blog:function(){return soon("Aucune publication : le contenu sera administrable 
 ntf:function(){return NOTES.length?NOTES.map(function(n){return '<div class="cd">'+n+"</div>"}).join(""):'<div class="cd">Aucune notification.</div>';},
 acc:function(){
 if(currentSession&&currentSession.user){return '<div class="cd"><b>Compte connecté</b><p style="margin:8px 0">'+escapeHtml(currentSession.user.email||"")+'</p><span class="bd">Session Supabase active</span><div style="margin-top:12px"><button class="bt" id="logout">Se déconnecter</button></div></div>';}
-return '<div class="cd"><b>Connexion à E-PHONE FNG</b><label for="login-email">Adresse e-mail</label><input id="login-email" type="email" placeholder="votre@email.com" autocomplete="username"><label for="login-password">Mot de passe</label><input id="login-password" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="bt" id="login-btn">Se connecter</button><div style="margin-top:12px"><button id="forgot-btn" type="button" style="border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">Mot de passe oublié ?</button></div><p id="auth-msg" role="status" style="font-size:13px;color:var(--mut);margin:8px 0 0"></p></div><div class="nt">La connexion vérifie un compte déjà existant dans Supabase. Aucun nouveau compte administrateur n’est créé ici.</div>';
+return '<div class="cd"><b>Connexion à E-PHONE FNG</b><label for="login-email">Adresse e-mail</label><input id="login-email" type="email" placeholder="votre@email.com" autocomplete="username"><label for="login-password">Mot de passe</label><input id="login-password" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="bt" id="login-btn">Se connecter</button><div style="margin-top:12px;display:flex;gap:14px;flex-wrap:wrap"><button id="forgot-btn" type="button" style="border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">Mot de passe oublié ?</button><button id="signup-link" type="button" style="border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;text-decoration:underline;cursor:pointer">Créer un compte</button></div><p id="auth-msg" role="status" style="font-size:13px;color:var(--mut);margin:8px 0 0"></p></div><div class="nt">La connexion vérifie un compte existant dans Supabase. La création d’un compte ne donne aucun droit administrateur.</div>';
 },
 set:function(){return '<div class="cd row"><span>Thème</span><select id="th" style="width:auto;margin:0"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div><div class="cd row"><span>Affichage</span><b>'+(dev.dataset.d==="tablet"?"Tablette":"Smartphone")+'</b></div><div class="cd"><label>Style du téléphone</label><select id="os"><option value="and">Android</option><option value="ios">iPhone</option></select><div class="row"><button class="bt" id="lk">Verrouiller</button><button class="bt" id="po">Éteindre</button></div><div style="color:var(--mut);font-size:12px;margin-top:6px">Verrou visuel de l’espace virtuel, sans code pour l’instant.</div></div>';}};
 function open(id){var a=APPS.filter(function(x){return x.id===id})[0];$("ttl").textContent=a.i+" "+a.n;$("body").innerHTML=V[id]();$("app").dataset.id=id;$("app").classList.add("on");$("home").style.transform="scale(.94)";wire(id);}
@@ -238,14 +238,14 @@ login.disabled=false;login.textContent="Se connecter";
 if(result.error){authNotice("Connexion impossible : vérifiez vos identifiants. "+result.error.message,true);return}
 currentSession=result.data.session;open("acc");
 };
-var forgot=$("forgot-btn");if(forgot)forgot.onclick=showForgot;
+var forgot=$("forgot-btn");if(forgot)forgot.onclick=showForgot;var signupLink=$("signup-link");if(signupLink)signupLink.onclick=function(){showAuthGate("signup")};
 var logout=$("logout");if(logout)logout.onclick=async function(){var result=await sbClient.auth.signOut();if(result.error){alert("Déconnexion impossible : "+result.error.message);return}currentSession=null;open("acc")};
 }
 if(id==="set"){$("th").value=document.documentElement.dataset.theme||"auto";$("th").onchange=function(){var v=$("th").value;if(v==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=v;};$("lk").onclick=function(){close();$("lock").classList.remove("off")};$("os").value=OS;$("os").onchange=function(){setOS($("os").value);open("set")};$("po").onclick=powerOff;}}
 function panel(){var p=$("pn");if(p.classList.contains("on")){p.classList.remove("on");return}
 p.innerHTML='<div class="row" style="margin-bottom:10px"><b style="font-size:18px">Notifications</b><button class="bt" id="nc">Effacer</button></div>'+(NOTES.length?NOTES.map(function(n){return '<div class="cd">'+n+"</div>"}).join(""):'<div class="cd">Aucune notification.</div>');
 p.classList.add("on");$("nc").onclick=function(){NOTES=[];panel();panel();};}
-$("home").addEventListener("click",function(e){var f=e.target.closest("[data-forgot]");if(f){showForgot();return}var a=e.target.closest("[data-a]");if(a)open(a.dataset.a)});
+$("home").addEventListener("click",function(e){var f=e.target.closest("[data-forgot]");if(f){showForgot();return}var au=e.target.closest("[data-auth]");if(au){showAuthGate(au.dataset.auth);return}var a=e.target.closest("[data-a]");if(a)open(a.dataset.a)});
 $("bk").onclick=close;
 $("nav").onclick=function(){$("pn").classList.remove("on");close();};
 $("lock").onclick=function(){$("lock").classList.add("off")};
@@ -269,9 +269,31 @@ if(!recoveryMode&&$("app").classList.contains("on")&&$("app").dataset.id==="acc"
 V.cam=V.gal=V.clk=V.wth=function(){return soon("Application système simulée, bientôt disponible. Les capteurs réels (caméra, etc.) dépendent des autorisations du navigateur.")};
 function powerOn(){$("off").classList.add("hid");var b=$("boot");b.classList.remove("hid","go");void b.offsetWidth;b.classList.add("go");setTimeout(function(){b.classList.add("hid");if(!(prof&&prof.os))setup();},3400);}
 function powerOff(){close();$("pn").classList.remove("on");$("setup").classList.add("hid");$("boot").classList.add("hid");$("lock").classList.remove("off");$("off").classList.remove("hid");}
-function setup(){var s=$("setup");s.classList.remove("hid");
-s.innerHTML='<div class="su"><div class="lw sm"><div class="lg"></div></div><h2>Créer votre espace</h2><p>Bienvenue sur E-PHONE FNG</p><input id="sn" placeholder="Prénom"><input id="se" type="email" placeholder="E-mail"><input id="sp" type="password" placeholder="Mot de passe"><button class="bt" id="sg">Continuer</button><div class="nt">Pour l’instant, seuls votre prénom et votre style sont gardés sur cet appareil. E-mail et mot de passe ne sont ni enregistrés ni envoyés : l’inscription réelle utilisera Supabase Auth.</div></div>';
-$("sg").onclick=function(){var n=$("sn").value.trim();if(!n){$("sn").focus();return}pick(n.slice(0,30).replace(/</g,"&lt;"))};}
+function showAuthGate(mode){
+var s=$("setup");s.classList.remove("hid");var signup=mode==="signup";
+s.innerHTML='<div class="su"><div class="lw sm"><div class="lg"></div></div><h2>'+(signup?'Créer votre compte':'Se connecter')+'</h2><p>Bienvenue sur E-PHONE FNG</p>'+(signup?'<label for="gate-name">Prénom</label><input id="gate-name" autocomplete="given-name" placeholder="Votre prénom">':'')+'<label for="gate-email">Adresse e-mail</label><input id="gate-email" type="email" autocomplete="email" placeholder="votre@email.com"><label for="gate-password">Mot de passe</label><input id="gate-password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" placeholder="Au moins 8 caractères"><button class="bt" id="gate-submit">'+(signup?'Créer mon compte':'Se connecter')+'</button><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px"><button id="gate-switch" type="button" style="border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline">'+(signup?'J’ai déjà un compte : me connecter':'Pas encore de compte ? Créer un compte')+'</button><button id="gate-forgot" type="button" style="border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline">Mot de passe oublié ?</button></div><p id="gate-msg" role="status" style="font-size:13px;color:var(--mut)"></p><div class="nt">Votre compte est sécurisé par Supabase. La création d’un compte utilisateur ne confère aucun droit administrateur.</div></div>';
+$("gate-switch").onclick=function(){showAuthGate(signup?'login':'signup')};
+$("gate-forgot").onclick=showForgot;
+$("gate-submit").onclick=async function(){
+var email=$("gate-email").value.trim(),password=$("gate-password").value,name=signup?$("gate-name").value.trim():"";
+var msg=$("gate-msg"),btn=$("gate-submit");
+if(!sbClient){msg.textContent="Service de connexion indisponible. Rechargez la page.";return}
+if(!email||!password||(signup&&!name)){msg.textContent="Veuillez remplir tous les champs.";return}
+if(signup&&password.length<8){msg.textContent="Le mot de passe doit contenir au moins 8 caractères.";return}
+btn.disabled=true;btn.textContent=signup?"Création…":"Connexion…";
+var result;
+try{result=signup?await sbClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:authTarget(),data:{full_name:name}}}):await sbClient.auth.signInWithPassword({email:email,password:password})}
+catch(err){result={error:err}}
+btn.disabled=false;btn.textContent=signup?"Créer mon compte":"Se connecter";
+if(result.error){msg.textContent="Opération impossible : "+result.error.message;return}
+if(signup&&!result.data.session){msg.textContent="Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous ici.";return}
+currentSession=result.data.session||null;
+var displayName=signup?name:(currentSession&&currentSession.user&&currentSession.user.user_metadata&&currentSession.user.user_metadata.full_name)||email.split("@")[0];
+if(!(prof&&prof.os)){pick(displayName.slice(0,30).replace(/</g,"&lt;"))}
+else{s.classList.add("hid");$("lock").classList.add("off");home();}
+};
+}
+function setup(){showAuthGate("signup");}
 function pick(n){var s=$("setup"),m='<div class="mp"><i></i><i></i><i></i><i></i></div>';
 s.innerHTML='<div class="su"><h2>Bienvenue, '+n+'</h2><p>Choisissez le style de votre téléphone</p><div class="oc"><button data-o="and">'+m+'Android</button><button data-o="ios">'+m+'iPhone</button></div><div class="nt">Vous pourrez changer dans Réglages.</div></div>';
 s.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){prof={name:n,os:b.dataset.o};save();setOS(prof.os);s.classList.add("hid");$("lock").classList.add("off");};});}
